@@ -1,0 +1,6 @@
+cadquery==2.8.0
+matplotlib>=3.8.4
+vtk>=9.3
+pillow
+pymupdf
+pypdf

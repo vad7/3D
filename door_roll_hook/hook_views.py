@@ -1,0 +1,56 @@
+import matplotlib
+matplotlib.use('Agg')
+import matplotlib.pyplot as plt
+from matplotlib.patches import Polygon
+from door_roll_hook import build
+from pathlib import Path
+import vtk as v
+dest=Path(__file__).parent
+part=build()
+face=part.section(10).wires()
+fig,ax=plt.subplots(figsize=(5,5))
+ax.set_aspect('equal')
+ax.axis('off')
+for w in sorted(face.vals(),key=lambda x:-x.Length()):
+    pts,_=w.sample(0.01)
+    ax.add_patch(Polygon([(p.x,p.y) for p in pts],color='#29728a' if w.Length()>100 else 'white'))
+def dim(x,y,a,b,label):
+    ax.annotate('',(x,y),(a,b),arrowprops=dict(arrowstyle='<->',color='#26384c'))
+    ax.text((x+a)/2,(y+b)/2,label,ha='center',va='center',fontsize=12,backgroundcolor='white')
+dim(-5,0,-5,60,'60')
+dim(0,-5,60,-5,'60')
+dim(65,0,65,30,'30')
+dim(6,29,56,29,'50')
+for xs,ys in [([-7,67],[0,0]),([-7,0],[60,60]),([60,67],[30,30]),([0,0],[-7,0]),([60,60],[-7,29])]:
+    ax.plot(xs,ys,lw=.6,c='#a7b3bd',zorder=0)
+ax.set(xlim=(-10,70),ylim=(-10,66))
+ax.set_title('Вид сбоку  •  ширина 20 мм')
+fig.savefig(dest/'profile.png',dpi=150,bbox_inches='tight')
+reader=v.vtkSTLReader()
+reader.SetFileName(str(dest/'door_roll_hook.stl'))
+mapper=v.vtkPolyDataMapper()
+mapper.SetInputConnection(reader.GetOutputPort())
+actor=v.vtkActor()
+actor.SetMapper(mapper)
+actor.GetProperty().SetColor(.28,.65,.79)
+actor.GetProperty().SetAmbient(.25)
+ren=v.vtkRenderer()
+ren.SetBackground(.96,.97,.99)
+ren.AddActor(actor)
+win=v.vtkRenderWindow()
+win.SetOffScreenRendering(1)
+win.SetSize(750,750)
+win.AddRenderer(ren)
+cam=ren.GetActiveCamera()
+cam.SetPosition(.68,.53,1)
+cam.SetViewUp(0,1,0)
+cam.ParallelProjectionOn()
+ren.ResetCamera()
+win.Render()
+capture=v.vtkWindowToImageFilter()
+capture.SetInput(win)
+writer=v.vtkPNGWriter()
+writer.SetInputConnection(capture.GetOutputPort())
+writer.SetFileName(str(dest/'hook.png'))
+writer.Write()
+win.Finalize()
